@@ -324,3 +324,5 @@ export {
   verifyOTP,
   editProfile
 };
+
+// Updated: refactor(auth)
