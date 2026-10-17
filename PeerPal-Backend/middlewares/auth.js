@@ -59,3 +59,5 @@ const socketAuthenticator = async (err, socket, next) => {
 };
 
 export { isAuthenticated, adminOnly, socketAuthenticator };
+
+// Updated: security(api)
