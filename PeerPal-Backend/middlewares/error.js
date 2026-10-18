@@ -37,3 +37,5 @@ const TryCatch = (passedFunc) => async (req, res, next) => {
 };
 
 export { errorMiddleware, TryCatch };
+
+// Updated: chore(backend)
