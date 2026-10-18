@@ -60,3 +60,5 @@ app.get("/notifications", getMyNotifications);
 app.get("/friends", getMyFriends);
 
 export default app;
+
+// Updated: test(api)
