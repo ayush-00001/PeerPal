@@ -61,3 +61,5 @@ export type Goal={
     _id:string;
     completed:boolean;
 }
+
+// Updated: refactor
