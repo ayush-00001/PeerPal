@@ -543,7 +543,3 @@ export {
   getMessages,
   changeAdmin
 };
-
-// Updated: refactor(chat)
-
-// Updated: refactor(controllers)

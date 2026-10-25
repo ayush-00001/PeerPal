@@ -149,5 +149,3 @@ const CreateRideRequest: React.FC = () => {
 }
 
 export default CreateRideRequest
-
-// Updated: refactor(forms)

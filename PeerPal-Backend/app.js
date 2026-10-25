@@ -167,5 +167,3 @@ server.listen(port, () => {
 });
 
 export { envMode, adminSecretKey, userSocketIDs };
-
-// Updated: refactor(server)

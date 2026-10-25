@@ -17,5 +17,3 @@ const SocketProvider = ({ children }:{children:any}) => {
 };
 
 export { SocketProvider, getSocket };
-
-// Updated: refactor(socket)

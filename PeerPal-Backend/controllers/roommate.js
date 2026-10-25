@@ -179,5 +179,3 @@ export {
     joinRoommateRequest,
     getAllRoommates,getAllLocation
 }
-
-// Updated: refactor(roommate)

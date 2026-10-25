@@ -287,5 +287,3 @@ export {
   allLearners,
   allProjects
 };
-
-// Updated: refactor(admin)

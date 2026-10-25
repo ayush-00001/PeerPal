@@ -78,5 +78,3 @@ const App = () => {
 };
 
 export default App;
-
-// Updated: refactor(components)

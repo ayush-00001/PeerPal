@@ -116,5 +116,3 @@ const MobileMenu: React.FC<MobileMenuProps> = ({ isOpen, setIsOpen, activeSectio
 }
 
 export default MobileMenu
-
-// Updated: style(responsive)

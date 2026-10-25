@@ -51,5 +51,3 @@ const getOrSaveFromStorage = ({ key, value, get }: { key: string; value: any; ge
 };
 
 export { fileFormat, transformImage, getLast7Days, getOrSaveFromStorage };
-
-// Updated: fix(toast)
