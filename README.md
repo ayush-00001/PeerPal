@@ -12,7 +12,7 @@ PeerPal connects students and peers to collaborate on projects, find study partn
 - **🔐 Secure Authentication**: Robust JWT-based authentication with bcrypt password hashing, cookie sessions, and email OTP verification.
 - **📚 Peer Learning & Collaboration**: Create and browse learning requests, discover study partners, and join peer project teams.
 - **🚗 Ride Sharing**: Coordinate and share rides with trusted peers, track available seats, and manage requests.
-- **🏠 Roommate Finder**: Post and discover peer roommate listings with custom preferences and filters.
+- **🏠 Roommate Finder**: Post and discover peer roommate listings with custom preferences and filter.
 - **📊 Admin Dashboard**: Dedicated administrative panel for user management, message moderation, and platform statistics.
 
 ---
