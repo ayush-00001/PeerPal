@@ -12,7 +12,7 @@ PeerPal connects students and peers to collaborate on projects, find study partn
 - **🔐 Secure Authentication**: Robust JWT-based authentication with bcrypt password hashing, cookie sessions, and email OTP verification.
 - **📚 Peer Learning & Collaboration**: Create and browse learning requests, discover study partners, and join peer project teams.
 - **🚗 Ride Sharing**: Coordinate and share rides with trusted peers, track available seats, and manage requests.
-- **🏠 Roommate Finder**: Post and discover peer roommate listings with custom preferences and filter.
+- **🏠 Roommate Finder**: Post and discover peer roommate listings with custom preferences and filters.
 - **📊 Admin Dashboard**: Dedicated administrative panel for user management, message moderation, and platform statistics.
 
 ---
@@ -22,7 +22,7 @@ PeerPal connects students and peers to collaborate on projects, find study partn
 ### **Frontend (`PeerPal-main`)**
 - **Framework**: React 18 with TypeScript
 - **State Management**: Redux Toolkit & RTK Query
-- **Styling**: Styled Components, Lucide React icons, Framer Motions
+- **Styling**: Styled Components, Lucide React icons, Framer Motion
 - **Networking**: Axios, Socket.io-client
 - **UI Components**: React Hot Toast, Chart.js
 
