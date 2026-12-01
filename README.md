@@ -22,7 +22,7 @@ PeerPal connects students and peers to collaborate on projects, find study partn
 ### **Frontend (`PeerPal-main`)**
 - **Framework**: React 18 with TypeScript
 - **State Management**: Redux Toolkit & RTK Query
-- **Styling**: Styled Components, Lucide React icons, Framer Motion
+- **Styling**: Styled Components, Lucide React icons, Framer Motions
 - **Networking**: Axios, Socket.io-client
 - **UI Components**: React Hot Toast, Chart.js
 
