@@ -54,7 +54,7 @@ const Footer: React.FC<FooterProps> = ({ isDarkMode }) => {
             Contact Us
           </FooterLink>
         </FooterLinks>
-        <div>Powered by PayPal</div>
+        <div>Built with the MERN stack</div>
       </FooterContent>
     </FooterContainer>
   );

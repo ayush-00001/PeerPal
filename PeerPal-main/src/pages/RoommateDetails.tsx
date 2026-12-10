@@ -105,7 +105,7 @@ const RoommateDetails: React.FC = () => {
       )}
       <InfoItem>
         <DollarSign size={20} style={{ marginRight: '0.5rem' }} />
-        Rent: ${roommate.roommate.rent}/month
+        Rent: ₹{roommate.roommate.rent}/month
       </InfoItem>
       <Description>{roommate.roommate.description}</Description>
       <JoinButton onClick={handleJoin} disabled={isJoining}>

@@ -1,8 +1,9 @@
 import type React from "react"
-import { useState, lazy, Suspense } from "react"
+import { useState, useEffect, lazy, Suspense } from "react"
 import { BrowserRouter as Router, Route, Routes, Navigate } from "react-router-dom"
 import styled, { ThemeProvider } from "styled-components"
-import { useSelector } from "react-redux"
+import { useDispatch, useSelector } from "react-redux"
+import { fetchCurrentUser } from "./redux/thunks/user"
 import Loader from "./components/loader"
 import ProtectedRoute from "./components/protected-route"
 import Footer from "./components/Footer"
@@ -28,8 +29,6 @@ const GoalsSection = lazy(() => import("./components/GoalsSection"))
 const CreateLearnerRequest = lazy(() => import("./components/CreateLearnerRequest"))
 const CreateRoommateRequest = lazy(() => import("./components/CreateRoommateRequest"))
 const CreateRideRequest = lazy(() => import("./components/CreateRideRequest"))
-const MyRoommateRequests = lazy(() => import("./components/MyRoommateRequests"))
-const MyRideRequests = lazy(() => import("./components/MyRideRequests"))
 const VerificationPage = lazy(() => import("./pages/VerificationPage"))
 const RoommateDetailsPage=lazy(()=>import("./pages/RoommateDetails"))
 const RideDetailsPage=lazy(()=>import("./components/RideDetailsPage"))
@@ -70,11 +69,21 @@ const ContentContainer = styled.div`
 const App: React.FC = () => {
   const [isDarkMode, setIsDarkMode] = useState(false)
 
-  const { isAuthenticated, isVerified } = useSelector((state: any) => state.auth)
+  const { isAuthenticated, isVerified, loader } = useSelector((state: any) => state.auth)
+  const dispatch = useDispatch()
+
+  // Restore the logged-in user from the auth cookie on first load / refresh
+  useEffect(() => {
+    //@ts-ignore
+    dispatch(fetchCurrentUser())
+  }, [dispatch])
 
   const toggleTheme = () => {
     setIsDarkMode(!isDarkMode)
   }
+
+  // Wait for the session check, otherwise protected routes would redirect to /login first
+  if (loader) return <Loader />
 
   return (
     <ThemeProvider theme={isDarkMode ? darkTheme : lightTheme}>
@@ -127,8 +136,9 @@ const App: React.FC = () => {
                   <Route path="/request/roommate" element={<CreateRoommateRequest />} />
                   <Route path="/request/ride" element={<CreateRideRequest />} />
                   <Route path="/chat/create-group" element={<CreateGroup />} />
-                  <Route path="/my-roommate-requests" element={<MyRoommateRequests />} />
-                  <Route path="/my-ride-requests" element={<MyRideRequests />} />
+                  <Route path="/my-roommate-requests" element={<Navigate to="/?section=roommates" replace />} />
+                  <Route path="/my-ride-requests" element={<Navigate to="/?section=rides" replace />} />
+                  <Route path="/my-learning-requests" element={<Navigate to="/?section=learningRequests" replace />} />
                 </Route>
 
                 {/* 404 Page */}

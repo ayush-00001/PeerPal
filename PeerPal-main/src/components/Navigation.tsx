@@ -289,9 +289,9 @@ const Navigation: React.FC<NavigationProps> = ({ isDarkMode, toggleTheme, isUser
             </UserAvatar>
             <UserDropdown isOpen={isUserDropdownOpen} isDarkMode={isDarkMode}>
               <DropdownItem to="/profile" isDarkMode={isDarkMode}>My Profile</DropdownItem>
-              <DropdownItem to="/my-learning-requests" isDarkMode={isDarkMode}>My Learning Requests</DropdownItem>
-              <DropdownItem to="/my-roommate-requests" isDarkMode={isDarkMode}>My Roommate Requests</DropdownItem>
-              <DropdownItem to="/my-ride-requests" isDarkMode={isDarkMode}>My Ride Requests</DropdownItem>
+              <DropdownItem to="/?section=learningRequests" isDarkMode={isDarkMode}>My Learning Requests</DropdownItem>
+              <DropdownItem to="/?section=roommates" isDarkMode={isDarkMode}>My Roommate Requests</DropdownItem>
+              <DropdownItem to="/?section=rides" isDarkMode={isDarkMode}>My Ride Requests</DropdownItem>
               <LogoutButton onClick={handleLogout} isDarkMode={isDarkMode}>
                 <LogOut size={18} style={{ marginRight: '5px' }} />
                 Logout

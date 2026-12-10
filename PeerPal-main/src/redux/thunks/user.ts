@@ -61,3 +61,13 @@ export const userLogout = createAsyncThunk("user/logout", async (_, { rejectWith
   }
 })
 
+
+// Restores the session on page load: the auth cookie survives a refresh, but Redux state does not.
+export const fetchCurrentUser = createAsyncThunk("user/me", async (_, { rejectWithValue }) => {
+  try {
+    const { data } = await axios.get(`${server}/api/v1/user/me`)
+    return data.user
+  } catch (error: any) {
+    return rejectWithValue(error.response?.data?.message)
+  }
+})

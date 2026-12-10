@@ -146,6 +146,23 @@ describe("auth workflow", () => {
   });
 });
 
+describe("roommate listings", () => {
+  test("a user's own listings are returned under `roommates`", async () => {
+    const cookie = authCookie(await signup({ name: "Rita", email: "rita@test.dev", password: "secret123" }));
+    const created = await request(app)
+      .post("/api/v1/roommate/new")
+      .set("Cookie", cookie)
+      .send({ location: "Hauz Khas", description: "2BHK near campus", rent: 9500 });
+    assert.equal(created.status, 200);
+
+    // Regression: this endpoint used to respond with `data`, so "My Roommates" was always empty
+    const mine = await request(app).get("/api/v1/roommate/my").set("Cookie", cookie);
+    assert.equal(mine.status, 200);
+    assert.equal(mine.body.roommates.length, 1);
+    assert.equal(mine.body.roommates[0].location, "Hauz Khas");
+  });
+});
+
 describe("ride sharing workflow", () => {
   let creatorCookie;
   let riderCookie;
@@ -232,6 +249,16 @@ describe("ride sharing workflow", () => {
     assert.equal(saved.members.length, 1);
   });
 
+  test("joined and created ride lists are returned under `rides`", async () => {
+    // Regression: /ride/joined used to respond with `data`, so the "Joined" tab was always empty
+    const joined = await request(app).get("/api/v1/ride/joined").set("Cookie", riderCookie);
+    assert.equal(joined.status, 200);
+    assert.deepEqual(joined.body.rides.map((r) => r._id), [rideId]);
+
+    const created = await request(app).get("/api/v1/ride/my").set("Cookie", creatorCookie);
+    assert.equal(created.body.rides.length, 2);
+  });
+
   test("only the creator can edit or delete a ride", async () => {
     const edit = await request(app)
       .put(`/api/v1/ride/${rideId}`)
@@ -248,5 +275,78 @@ describe("ride sharing workflow", () => {
       .send({ seats: 4 });
     assert.equal(ownEdit.status, 200);
     assert.equal((await Ride.findById(rideId)).seats, 4);
+  });
+});
+
+describe("project goals workflow", () => {
+  let lead, dev, outsider, projectId, goalId;
+
+  before(async () => {
+    const make = async (name) => {
+      const res = await signup({ name, email: `${name.toLowerCase()}@goals.dev`, password: "secret123" });
+      return { id: res.body.user._id, cookie: authCookie(res) };
+    };
+    lead = await make("Lena");
+    dev = await make("Dev");
+    outsider = await make("Otto");
+
+    const res = await request(app)
+      .post("/api/v1/project/new")
+      .set("Cookie", lead.cookie)
+      .send({ name: "Campus App", type: "group", teamSize: 3, members: [dev.id] });
+    assert.equal(res.status, 201);
+    projectId = (await request(app).get("/api/v1/project/my").set("Cookie", lead.cookie)).body.projects[0]._id;
+  });
+
+  test("goal creation validates its fields", async () => {
+    const res = await request(app)
+      .post("/api/v1/goal/new")
+      .set("Cookie", lead.cookie)
+      .send({ projectId: "not-an-id", title: "" });
+    assert.equal(res.status, 400);
+    assert.match(res.body.message, /Project ID/);
+    assert.match(res.body.message, /Title/);
+  });
+
+  test("only the project creator can add goals", async () => {
+    const res = await request(app)
+      .post("/api/v1/goal/new")
+      .set("Cookie", dev.cookie)
+      .send({ projectId, title: "Sneaky goal", description: "should fail" });
+    assert.equal(res.status, 403);
+  });
+
+  test("creator adds a goal assigned to a member", async () => {
+    const res = await request(app)
+      .post("/api/v1/goal/new")
+      .set("Cookie", lead.cookie)
+      .send({ projectId, title: "Build login", description: "JWT auth screens", assignedTo: [dev.id] });
+    assert.equal(res.status, 201);
+    goalId = res.body.goal._id;
+
+    const list = await request(app).get(`/api/v1/goal/all/${projectId}`).set("Cookie", lead.cookie);
+    assert.equal(list.body.goals.length, 1);
+    assert.equal(list.body.goals[0].assignedTo[0].name, "Dev");
+  });
+
+  test("only an assignee can complete a goal, and only once", async () => {
+    const byOutsider = await request(app).put(`/api/v1/goal/done/${goalId}`).set("Cookie", outsider.cookie);
+    assert.equal(byOutsider.status, 403);
+
+    const byAssignee = await request(app).put(`/api/v1/goal/done/${goalId}`).set("Cookie", dev.cookie);
+    assert.equal(byAssignee.status, 200);
+
+    const again = await request(app).put(`/api/v1/goal/done/${goalId}`).set("Cookie", dev.cookie);
+    assert.equal(again.status, 400);
+
+    const completed = await request(app).get(`/api/v1/goal/completed/${projectId}`).set("Cookie", lead.cookie);
+    assert.equal(completed.body.goals.length, 1);
+  });
+
+  test("creator can delete a goal; it is removed from the project", async () => {
+    const res = await request(app).delete(`/api/v1/goal/${goalId}`).set("Cookie", lead.cookie);
+    assert.equal(res.status, 200);
+    const list = await request(app).get(`/api/v1/goal/all/${projectId}`).set("Cookie", lead.cookie);
+    assert.equal(list.body.goals.length, 0);
   });
 });

@@ -1,9 +1,9 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import styled from 'styled-components'
 import Projects from './MyProjects'
 import MobileMenu from '../components/dashbaordSection/MobileMenu'
 import Sidebar from '../components/dashbaordSection/Sidebar'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import Rides from './MyRides'
 import Roommates from './MyRoommateRequest'
 import LearningRequests from './MyLearningRequests'
@@ -22,7 +22,14 @@ const MainContent = styled.main`
 
 const Dashboard: React.FC = () => {
     const navigate=useNavigate();
-  const [activeSection, setActiveSection] = useState('projects')
+  // "/?section=rides" opens a section directly (used by the profile dropdown links)
+  const [searchParams] = useSearchParams()
+  const [activeSection, setActiveSection] = useState(searchParams.get('section') || 'projects')
+
+  useEffect(() => {
+    const section = searchParams.get('section')
+    if (section) setActiveSection(section)
+  }, [searchParams])
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
 
   const renderSection = () => {

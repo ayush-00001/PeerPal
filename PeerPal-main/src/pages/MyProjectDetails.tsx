@@ -19,8 +19,7 @@ import AddMembersDialog from "../components/dialog/AddMembers"
 interface User {
   _id: string
   name: string
-  avatar: string // Added avatar property
-  // Add other properties as needed
+  avatar: { url: string; public_id?: string }
 }
 
 const Container = styled.div`
@@ -90,6 +89,13 @@ const UserInfo = styled.div`
   display: flex;
   align-items: center;
   gap: 0.5rem;
+
+  img {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
 `
 
 const ProjectDetails: React.FC = () => {
@@ -176,7 +182,7 @@ const ProjectDetails: React.FC = () => {
           {project.project.members.map((member) => (
             <MemberItem key={member._id}>
               <UserInfo>
-                  <img src={String(member.avatar)} alt={member.name} />
+                  <img src={member.avatar?.url} alt={member.name} />
                 <span>{member.name}</span>
               </UserInfo>
               {isCreator && member._id !== project.project.creator._id && (

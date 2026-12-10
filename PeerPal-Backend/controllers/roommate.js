@@ -132,7 +132,7 @@ const getAllUserRoommateRequests=TryCatch(async(req,res,next)=>{
     const roommates=await Roommate.find({creator:req.user});
     res.status(200).json({
         success:true,
-        data:roommates
+        roommates
     })
 });
 const joinRoommateRequest=TryCatch(async(req,res,next)=>{

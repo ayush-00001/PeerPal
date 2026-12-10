@@ -217,7 +217,7 @@ const getAllUserJoinedRides=TryCatch(async(req,res,next)=>{
     const rides=await Ride.find({members:userId});
     res.status(200).json({
         success:true,
-        data:rides
+        rides
     })
 });
 const getAllSource=TryCatch(async(req,res,next)=>{

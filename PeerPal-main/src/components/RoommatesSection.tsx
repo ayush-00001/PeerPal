@@ -244,7 +244,7 @@ const RoommatesSection: React.FC = () => {
             <Description>{request.description}</Description>
             <p>
               <DollarSign size={16} style={{ marginRight: "0.5rem", verticalAlign: "middle" }} />
-              Rent: ${request.rent}/month
+              Rent: ₹{request.rent}/month
             </p>
             <JoinButton onClick={() => handleJoinRoommateRequest(request._id)} disabled={isJoining}>
               {isJoining ? "Joining..." : "Join"}

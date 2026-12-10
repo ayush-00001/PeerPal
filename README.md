@@ -179,31 +179,41 @@ npm test
 
 The tests start an **in-memory MongoDB** (`mongodb-memory-server`), so they need no database setup and never touch real data. Cloudinary, email and Gemini are switched off for the run. The first run downloads a MongoDB binary of about 70 MB.
 
-**Coverage: 19 tests across the major workflows.**
+**Coverage: 26 tests across the major workflows.**
 
 | Suite | What is verified |
 |---|---|
 | Server basics | Health check and DB status · unknown routes return a JSON 404 · malformed JSON returns 400, not 500 |
 | Auth workflow | Validation messages for missing name, bad email and short password · avatar required · signup sets a cookie and **never returns the password** · **DB check: the password is stored as a bcrypt hash** · duplicate email rejected · wrong password → 401 · protected route returns 401 with no or forged token and 200 with a real one |
-| Ride workflow | Login required · field-level validation (seats, price, date, phone) · ride created **and verified in the DB** · free rides (price 0) allowed · public listing · malformed id → 400, unknown id → 404 · creator can't join own ride · **a user can join only once (DB member count checked)** · only the creator can edit or delete (403 otherwise) |
+| Ride workflow | Login required · field-level validation (seats, price, date, phone) · ride created **and verified in the DB** · free rides (price 0) allowed · public listing · malformed id → 400, unknown id → 404 · creator can't join own ride · **a user can join only once (DB member count checked)** · only the creator can edit or delete (403 otherwise) · joined and created ride lists return the right shape |
+| Roommates | A user's own listings are returned under `roommates` (regression test for the empty "My Roommates" bug) |
+| Project goals | Field validation · only the project creator can add goals (403 otherwise) · goal assigned to a member shows with populated name · only an assignee can complete a goal, and only once · completed-goals view · delete removes it |
 
 ---
 
 ## 7. Screenshots
 
+Captured from a local run seeded with demo data.
+
 | Landing page | Sign up |
 |---|---|
 | ![Landing](docs/screenshots/landing.png) | ![Sign up](docs/screenshots/signup.png) |
 
-<!-- TODO (Ayush): log in to the live demo, save these screenshots to docs/screenshots/, then uncomment.
-| Rides (browse & filter) | Create ride |
+| Ride sharing: browse & filter | Ride details with members |
 |---|---|
-| ![Rides](docs/screenshots/rides.png) | ![Create ride](docs/screenshots/create-ride.png) |
+| ![Rides](docs/screenshots/rides.jpg) | ![Ride details](docs/screenshots/ride-details.jpg) |
 
-| My rides | Project goals |
+| Project goals (assign, complete, track progress) | Dashboard: my joined rides |
 |---|---|
-| ![My rides](docs/screenshots/my-rides.png) | ![Goals](docs/screenshots/goals.png) |
--->
+| ![Goals](docs/screenshots/goals.jpg) | ![Dashboard](docs/screenshots/dashboard.jpg) |
+
+| Roommate finder | Learning partners & projects |
+|---|---|
+| ![Roommates](docs/screenshots/roommates.jpg) | ![Learners](docs/screenshots/learners.jpg) |
+
+| Project details | Create a ride |
+|---|---|
+| ![Project](docs/screenshots/project.jpg) | ![Create ride](docs/screenshots/create-ride.jpg) |
 
 You can also try the [live demo](https://peerpal-rho.vercel.app) directly.
 
@@ -229,16 +239,23 @@ Bugs found and fixed while testing:
 | A failed message save inside a Socket.io handler `throw`-ed, an unhandled rejection that crashes Node | Log the error instead |
 | A DB connection failure threw inside a `.catch`, an unhandled rejection | Log a clear message and exit |
 | "Not authorized" on others' rides returned 401 (meaning *not logged in*) | Changed to 403 |
+| **Refreshing any page logged the user out.** Auth state lived only in Redux memory and was never restored from the still-valid cookie | On startup the app calls `GET /user/me` (`fetchCurrentUser` thunk) and waits for it before routing |
+| **The Goals page was a front-end mock** (hardcoded `dummyGroups`; nothing reached the API or survived a refresh) | Rewrote `GoalsSection` on the real RTK Query hooks: lists created and joined projects; creator adds, assigns and deletes goals; assignees mark them done; progress chart from live data |
+| **"My Rides → Joined" and "My Roommates" were always empty.** The API returned `data`, the UI read `rides` / `roommates` | Return consistent keys and add regression tests |
+| Project member avatars were broken (`String(member.avatar)` rendered `"[object Object]"`) | Use `member.avatar.url`, sized as a round thumbnail |
+| Profile menu links were broken: "My Learning Requests" went to a missing route (404), and "My Ride/Roommate Requests" opened empty mock pages | The dashboard accepts `?section=`; links and old URLs redirect there, and the mock pages are removed |
+| Footer said "Powered by PayPal"; roommate rent showed `$` while the rest of the app uses `₹` | Fixed copy and currency |
 
 ---
 
 ## 9. Known Limitations
 
-- **The chat UI is not wired to the backend yet.** The chat REST endpoints (`/api/v1/chat/*`) and Socket.io events (new message, typing, online users) are implemented server-side, but `ChatSection.tsx` still renders placeholder contacts, and `SocketProvider` isn't mounted in the app.
+- **The chat UI is not wired to the backend yet.** The chat REST endpoints (`/api/v1/chat/*`) and Socket.io events (new message, typing, online users) are implemented server-side, but `ChatSection.tsx`, `CreateGroup.tsx`, `GroupList.tsx` and `GroupSettings.tsx` still render placeholder data, and `SocketProvider` isn't mounted in the app.
+- **Goal reads aren't restricted to project members.** Any logged-in user who knows a project id can list its goals; creating, completing and deleting goals are permission-checked.
 - **Real-time features need a long-running server.** On Vercel the API runs as a serverless function, which can't keep WebSocket connections open. Socket.io works when the backend runs with `npm run dev`/`npm start` on a normal host.
 - **Email verification is off in the live demo** (no email provider configured), so new accounts are verified instantly.
 - **Admin auth uses a single shared secret key**, not per-admin accounts.
-- **Automated tests cover the backend's auth and ride workflows.** Roommate, learner, project and goal endpoints follow the same patterns but don't have their own tests yet, and there are no frontend component tests.
+- **Automated tests cover the backend's auth, ride, roommate-listing and goal workflows.** Learner-request and chat endpoints don't have their own tests yet, and there are no frontend component tests. The frontend was checked by hand in the browser.
 - Some legacy naming remains (`prizePerPerson` for price, the `chattu-token` cookie, the `dashbaordSection` folder). Renaming would mean a coordinated frontend/backend/DB migration.
 
 ---

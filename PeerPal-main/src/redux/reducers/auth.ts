@@ -1,6 +1,6 @@
 import { createSlice } from "@reduxjs/toolkit";
 import { adminLogin, adminLogout, getAdmin } from "../thunks/admin";
-import { userLogin, userSignup, userLogout, verifyOTP } from "../thunks/user"
+import { userLogin, userSignup, userLogout, verifyOTP, fetchCurrentUser } from "../thunks/user"
 import toast from "react-hot-toast";
 
 const initialState = {
@@ -27,6 +27,16 @@ const authSlice = createSlice({
 
   extraReducers: (builder) => {
     builder
+      .addCase(fetchCurrentUser.fulfilled, (state, action) => {
+        state.user = action.payload
+        state.isAuthenticated = true
+        state.isVerified = Boolean(action.payload?.isVerified)
+        state.loader = false
+      })
+      // No valid cookie: stay logged out, silently (this runs on every page load)
+      .addCase(fetchCurrentUser.rejected, (state) => {
+        state.loader = false
+      })
       .addCase(adminLogin.fulfilled, (state, action) => {
         state.isAdmin = true;
         toast.success(action.payload);
