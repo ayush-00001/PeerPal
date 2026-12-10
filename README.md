@@ -1,104 +1,286 @@
 # PeerPal 🤝
 
-> A modern full-stack peer collaboration, real-time communication, and networking platform.
+**A MERN-stack platform that helps college students find peers for shared rides, roommates, study partners and project teams.**
 
-PeerPal connects students and peers to collaborate on projects, find study partners, manage shared rides, find roommates, and communicate in real-time through instant messaging and group discussions.
-
----
-
-## 🌟 Features
-
-- **⚡ Real-Time Chat & Group Messaging**: Instant direct messages and group chats powered by Socket.io, with real-time notifications, typing indicators, and media attachments.
-- **🔐 Secure Authentication**: Robust JWT-based authentication with bcrypt password hashing, cookie sessions, and email OTP verification.
-- **📚 Peer Learning & Collaboration**: Create and browse learning requests, discover study partners, and join peer project teams.
-- **🚗 Ride Sharing**: Coordinate and share rides with trusted peers, track available seats, and manage requests.
-- **🏠 Roommate Finder**: Post and discover peer roommate listings with custom preferences and filters.
-- **📊 Admin Dashboard**: Dedicated administrative panel for user management, message moderation, and platform statistics.
+🔗 **Live demo:** https://peerpal-rho.vercel.app  ·  **API:** https://peerpal-api.vercel.app/api/v1/health
 
 ---
 
-## 🛠️ Tech Stack
+## 1. The Problem
 
-### **Frontend (`PeerPal-main`)**
-- **Framework**: React 18 with TypeScript
-- **State Management**: Redux Toolkit & RTK Query
-- **Styling**: Styled Components, Lucide React icons, Framer Motion
-- **Networking**: Axios, Socket.io-client
-- **UI Components**: React Hot Toast, Chart.js
+On a college campus, coordination happens in scattered WhatsApp groups: *"anyone going to the airport Friday?"*, *"need a roommate near campus"*, *"looking for a teammate who knows React"*. Messages get buried, there's no record of who's committed, and no way to filter by what you actually need.
 
-### **Backend (`PeerPal-Backend`)**
-- **Runtime**: Node.js (ES Modules)
-- **Framework**: Express.js
-- **Database**: MongoDB with Mongoose ODM
-- **Real-Time Engine**: Socket.io
-- **File Storage**: Cloudinary & Multer
-- **Email Service**: Resend & React Email
+**PeerPal** gives each of these needs a structured home. Students post a request, others browse and filter, join with one click, and the creator gets notified. Joined project teams get a goal tracker so work can be assigned and checked off.
 
 ---
 
-## 🚀 Getting Started
+## 2. Features & User Workflows
 
-### Prerequisites
-- Node.js (v18+)
-- MongoDB (running locally or MongoDB Atlas URI)
-- npm or yarn
+| Area | What a user can do |
+|---|---|
+| **Accounts** | Sign up with an avatar, log in/out, edit profile. Passwords are bcrypt-hashed; sessions use a JWT in an httpOnly cookie. Optional email OTP verification (via Resend). |
+| **Ride sharing** | Post a ride (source, destination, date, seats, price/person), browse and filter rides by source, destination, max price and date, join a ride (seat limits enforced), leave a ride, and edit, delete or remove members from your own rides. The creator is emailed when someone joins or the ride fills up. |
+| **Roommate finder** | Post a roommate listing with preferences, browse, join, and manage your listings. |
+| **Learning partners & projects** | Post a learning request or project idea with a team size. When enough people join, it can be turned into a **Project**. |
+| **Project goals** | The project creator creates goals and assigns them to members. Assignees mark goals complete, and you can view pending and completed goals per project. |
+| **Friends** | Search users, send and accept friend requests, and view notifications. |
+| **Admin** | A secret-key admin login gives platform stats, user and chat lists, and message moderation. |
 
-### 1. Clone the repository
-```bash
-git clone https://github.com/ayush-00001/PeerPal.git
-cd PeerPal
+**Core workflow (ride sharing):**
+`Sign up → Create ride → Another user browses /rides → filters → joins → creator gets an email → a 1:1 chat is created between them → creator manages members from "My Rides"`
+
+---
+
+## 3. Tech Stack
+
+| Layer | Technology |
+|---|---|
+| **Frontend** | React 18 + TypeScript (Create React App), Redux Toolkit, React Router 7, Axios, styled-components, Framer Motion, Chart.js, react-hot-toast |
+| **Backend** | Node.js 22 (ES modules), Express 4, express-validator, Multer, JSON Web Tokens, bcrypt, Socket.io |
+| **Database** | MongoDB with Mongoose 8 (MongoDB Atlas in production) |
+| **Optional services** | Cloudinary or Vercel Blob (file storage), Resend (email), Google Gemini (project goal suggestions). Every one has a local fallback. |
+| **Testing** | Node's built-in test runner (`node:test`), Supertest, mongodb-memory-server |
+| **Hosting** | Vercel (two projects: static frontend + serverless API) |
+
+---
+
+## 4. Architecture
+
+```mermaid
+flowchart LR
+    U[Browser<br/>React + Redux] -->|"/api/* (same origin)"| FE[Vercel: frontend<br/>static build + rewrite]
+    FE -->|proxy| API[Vercel: Express API<br/>serverless function]
+    API --> MW[Middleware<br/>cookie auth · validators · multer]
+    MW --> C[Controllers<br/>user · ride · roommate · learner · project · goal · chat · admin]
+    C --> M[(MongoDB Atlas<br/>Mongoose models)]
+    C -.optional.-> S[Cloudinary / Vercel Blob<br/>Resend email · Gemini]
 ```
 
-### 2. Backend Setup
-```bash
-cd PeerPal-Backend
-npm install
-cp .env.example .env
-# Update .env with your MongoDB URI and JWT secrets
-npm run dev
+**Why the `/api` proxy?** The frontend's `vercel.json` rewrites `/api/*` to the backend, so the browser sees one origin and the httpOnly auth cookie stays first-party. Without it, browsers that block third-party cookies would log users out.
+
+**Request lifecycle (backend):**
+
+```
+route  →  isAuthenticated (verifies JWT cookie)  →  express-validator rules  →  validateHandler
+       →  controller wrapped in TryCatch  →  Mongoose  →  JSON response
+                       ↓ any error
+               errorMiddleware → { success: false, message } with the right status code
 ```
 
-### 3. Frontend Setup
-```bash
-cd ../PeerPal-main
-npm install
-npm start
-```
-
-The application will be running at `http://localhost:3000` connected to backend at `http://localhost:5000`.
-
----
-
-## 📂 Project Structure
+### Project structure
 
 ```
 PeerPal/
-├── PeerPal-Backend/       # Express.js REST API & Socket.io server
-│   ├── constants/         # App constants & socket event definitions
-│   ├── controllers/       # Route request handlers
-│   ├── emails/            # React-Email templates
-│   ├── middlewares/       # Auth, error, and file upload middlewares
-│   ├── models/            # Mongoose schemas
-│   ├── routes/            # API endpoints
-│   ├── utils/             # Helper utilities
-│   └── app.js             # Server entry point
+├── PeerPal-Backend/
+│   ├── app.js              # Express app, Socket.io, route mounting, 404 + error handlers
+│   ├── routes/             # One router per resource (user, ride, roommate, learner, project, goals, chat, admin)
+│   ├── controllers/        # Request handlers / business logic
+│   ├── models/             # Mongoose schemas (User, Ride, Roommate, Learner, Project, Goal, Chat, Message, Request)
+│   ├── middlewares/        # auth.js (JWT cookie), error.js (TryCatch, errorMiddleware, notFound), multer.js
+│   ├── lib/validators.js   # express-validator rule sets
+│   ├── utils/              # features.js (uploads, email, tokens), utility.js (ErrorHandler)
+│   ├── emails/             # Email templates
+│   ├── seeders/            # Fake-data seeders (faker)
+│   └── tests/api.test.js   # Integration tests
 │
-├── PeerPal-main/          # React + TypeScript single-page application
-│   ├── public/            # Static assets
-│   └── src/
-│       ├── components/    # Reusable UI components & layouts
-│       ├── constants/     # Client constants & event names
-│       ├── lib/           # Utility functions & helpers
-│       ├── pages/         # Page components & views
-│       ├── redux/         # RTK stores, slices, and API definitions
-│       ├── types/         # TypeScript definitions
-│       └── App.tsx        # Application routes & shell
-│
-├── .gitignore             # Root git ignore
-└── README.md              # Documentation
+└── PeerPal-main/           # React + TypeScript SPA
+    └── src/
+        ├── components/     # Pages and UI pieces (rides, roommates, learners, goals, auth, layout)
+        ├── pages/          # Detail and "my requests" pages
+        ├── redux/          # store, slices (reducers/), async thunks (thunks/)
+        ├── constants/      # API base URL, socket event names
+        └── App.tsx         # Routes + protected-route shell
 ```
+
+### Main API endpoints (`/api/v1`)
+
+| Method | Endpoint | Auth | Purpose |
+|---|---|---|---|
+| GET | `/health` | – | Health check (reports DB connection) |
+| POST | `/user/new` | – | Sign up (multipart, with `avatar`) |
+| POST | `/user/login` | – | Log in, sets cookie |
+| GET | `/user/me` | ✅ | Current user |
+| GET | `/user/logout` | ✅ | Clear cookie |
+| GET | `/ride/all?source=&destination=&prizePerPerson=&date=&page=` | – | List and filter rides |
+| GET | `/ride/get/:id` | – | Ride details |
+| POST | `/ride/new` | ✅ | Create ride (validated) |
+| PUT | `/ride/join/:id` | ✅ | Join a ride |
+| GET | `/ride/leave/:id` | ✅ | Leave a ride |
+| PUT / DELETE | `/ride/:id` | ✅ creator | Edit / delete own ride |
+| `…` | `/roommate/*`, `/learner/*`, `/project/*`, `/goal/*`, `/chat/*`, `/admin/*` | ✅ | Same pattern for the other resources |
+
+All responses use the shape `{ success: boolean, message?: string, ...data }`.
 
 ---
 
-## 📄 License
-This project is open-source and available under the [MIT License](LICENSE).
+## 5. Setup & Installation
+
+**Prerequisites:** Node.js 22, npm, and MongoDB (local `mongod` or a free MongoDB Atlas cluster).
+
+```bash
+git clone https://github.com/ayush-00001/PeerPal.git
+cd PeerPal
+
+# Backend
+cd PeerPal-Backend
+npm install
+cp .env.example .env       # then edit the values below
+
+# Frontend
+cd ../PeerPal-main
+npm install
+```
+
+**Backend `.env`** (only the first block is required):
+
+```env
+PORT=5000
+NODE_ENV=DEVELOPMENT
+MONGO_URI=mongodb://127.0.0.1:27017
+JWT_SECRET=any-long-random-string
+ADMIN_SECRET_KEY=change-me
+CLIENT_URL=http://localhost:3000
+SERVER_URL=http://localhost:5000
+
+# Optional. Leave these blank and the app still works:
+CLOUDINARY_CLOUD_NAME=      # blank → uploads saved to ./uploads
+CLOUDINARY_API_KEY=
+CLOUDINARY_API_SECRET=
+RESEND_KEY=                 # blank → signups auto-verified, emails only logged
+MAIL_FROM=
+GEMINI_API_KEY=             # blank → built-in default goal suggestions
+BLOB_READ_WRITE_TOKEN=      # Vercel Blob storage (production)
+```
+
+The frontend needs no `.env` for local development. It calls `http://localhost:5000` automatically. Set `REACT_APP_SERVER` to point it somewhere else.
+
+---
+
+## 6. Running the Application
+
+```bash
+# Terminal 1: API on http://localhost:5000
+cd PeerPal-Backend
+npm run dev
+
+# Terminal 2: React app on http://localhost:3000
+cd PeerPal-main
+npm start
+```
+
+Optional: seed fake users with the scripts in `PeerPal-Backend/seeders/`.
+
+### Running the tests
+
+```bash
+cd PeerPal-Backend
+npm test
+```
+
+The tests start an **in-memory MongoDB** (`mongodb-memory-server`), so they need no database setup and never touch real data. Cloudinary, email and Gemini are switched off for the run. The first run downloads a MongoDB binary of about 70 MB.
+
+**Coverage: 19 tests across the major workflows.**
+
+| Suite | What is verified |
+|---|---|
+| Server basics | Health check and DB status · unknown routes return a JSON 404 · malformed JSON returns 400, not 500 |
+| Auth workflow | Validation messages for missing name, bad email and short password · avatar required · signup sets a cookie and **never returns the password** · **DB check: the password is stored as a bcrypt hash** · duplicate email rejected · wrong password → 401 · protected route returns 401 with no or forged token and 200 with a real one |
+| Ride workflow | Login required · field-level validation (seats, price, date, phone) · ride created **and verified in the DB** · free rides (price 0) allowed · public listing · malformed id → 400, unknown id → 404 · creator can't join own ride · **a user can join only once (DB member count checked)** · only the creator can edit or delete (403 otherwise) |
+
+---
+
+## 7. Screenshots
+
+| Landing page | Sign up |
+|---|---|
+| ![Landing](docs/screenshots/landing.png) | ![Sign up](docs/screenshots/signup.png) |
+
+<!-- TODO (Ayush): log in to the live demo, save these screenshots to docs/screenshots/, then uncomment.
+| Rides (browse & filter) | Create ride |
+|---|---|
+| ![Rides](docs/screenshots/rides.png) | ![Create ride](docs/screenshots/create-ride.png) |
+
+| My rides | Project goals |
+|---|---|
+| ![My rides](docs/screenshots/my-rides.png) | ![Goals](docs/screenshots/goals.png) |
+-->
+
+You can also try the [live demo](https://peerpal-rho.vercel.app) directly.
+
+---
+
+## 8. Testing, Debugging & Fixes
+
+Bugs found and fixed while testing:
+
+| Problem | Fix |
+|---|---|
+| An expired or forged JWT returned **500** instead of 401 | `errorMiddleware` now maps `JsonWebTokenError` / `TokenExpiredError` to 401 |
+| Malformed ids (e.g. `/ride/get/123`) reached Mongoose and the Mongoose `ValidationError` surfaced as 500 | Added an `isMongoId` validator on every `:id` ride and goal route, and mapped Mongoose `ValidationError` to 400 |
+| Invalid JSON bodies and oversized uploads returned 500 | Mapped to 400 with readable messages |
+| Unknown routes returned Express's HTML page | Added a JSON `notFound` handler |
+| Ride creation rejected **free rides** (`!prizePerPerson` treats `0` as missing) | Check `== null` instead |
+| Ride creation had no type/range validation (negative seats, text prices) | Added `newRideValidator` (seats 1–20, price ≥ 0, ISO date, 10-digit phone) |
+| Signup uploaded the avatar **before** checking for a duplicate email, leaving orphaned files | Check for duplicates first |
+| Signup accepted any email or password | Added email format and 6+ character password rules |
+| Missing avatar returned 500 | Returns 400 |
+| Login used **404** for a wrong password and wrong status for unverified accounts | 401 for bad credentials, 403 for unverified |
+| OTP check compared a stored string with a possibly numeric body value, and logged the OTP to the console | Compare as strings and remove the log |
+| A failed message save inside a Socket.io handler `throw`-ed, an unhandled rejection that crashes Node | Log the error instead |
+| A DB connection failure threw inside a `.catch`, an unhandled rejection | Log a clear message and exit |
+| "Not authorized" on others' rides returned 401 (meaning *not logged in*) | Changed to 403 |
+
+---
+
+## 9. Known Limitations
+
+- **The chat UI is not wired to the backend yet.** The chat REST endpoints (`/api/v1/chat/*`) and Socket.io events (new message, typing, online users) are implemented server-side, but `ChatSection.tsx` still renders placeholder contacts, and `SocketProvider` isn't mounted in the app.
+- **Real-time features need a long-running server.** On Vercel the API runs as a serverless function, which can't keep WebSocket connections open. Socket.io works when the backend runs with `npm run dev`/`npm start` on a normal host.
+- **Email verification is off in the live demo** (no email provider configured), so new accounts are verified instantly.
+- **Admin auth uses a single shared secret key**, not per-admin accounts.
+- **Automated tests cover the backend's auth and ride workflows.** Roommate, learner, project and goal endpoints follow the same patterns but don't have their own tests yet, and there are no frontend component tests.
+- Some legacy naming remains (`prizePerPerson` for price, the `chattu-token` cookie, the `dashbaordSection` folder). Renaming would mean a coordinated frontend/backend/DB migration.
+
+---
+
+## 10. AI Development Experience: Code0
+
+> ⚠️ **TODO (Ayush): fill this section in from your own Code0 sessions before submitting.** Frigga Cloud evaluates this honestly (15% of the grade) and asks you to explain what *you* verified. Keep each entry to what really happened.
+
+I used the **[Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0)** while developing and hardening PeerPal. In each task below, Code0 suggested an approach or code, and I reviewed it, checked it against the codebase and confirmed the outcome by running the app or the tests.
+
+### Task 1: _title, e.g. "Understanding the auth flow across cookie, middleware and Redux"_
+- **What I asked Code0:** …
+- **How it helped:** …
+- **What I verified independently:** …
+- **Outcome:** …
+
+### Task 2: _title, e.g. "Adding express-validator rules for ride creation"_
+- **What I asked Code0:** …
+- **How it helped:** …
+- **What I verified independently:** …
+- **Outcome:** …
+
+### Task 3: _title, e.g. "Debugging why invalid JWTs returned 500"_
+- **What I asked Code0:** …
+- **How it helped:** …
+- **What I verified independently:** …
+- **Outcome:** …
+
+### Task 4: _title, e.g. "Writing integration tests with Supertest + in-memory MongoDB"_
+- **What I asked Code0:** …
+- **How it helped:** …
+- **What I verified independently:** …
+- **Outcome:** …
+
+### Task 5 (optional): _title_
+- …
+
+### Reflection
+_2–3 sentences: where Code0 saved time, where its suggestions needed correcting, and how you made sure you understood every change._
+
+---
+
+## License
+
+MIT

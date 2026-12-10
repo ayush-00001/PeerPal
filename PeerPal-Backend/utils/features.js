@@ -10,6 +10,7 @@ import { learnerRequestFullEmail, newLearnerJoinedEmail, rideRequestJoinedEmail,
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import fs from "fs/promises";
 import path from "path";
+import { put, del } from "@vercel/blob";
 
 const cookieOptions = {
   maxAge: 15 * 24 * 60 * 60 * 1000,
@@ -23,7 +24,8 @@ const connectDB = (uri) => {
     .connect(uri, { dbName: "PeerPal" })
     .then((data) => console.log(`Connected to DB: ${data.connection.host}`))
     .catch((err) => {
-      throw err;
+      console.error("MongoDB connection failed:", err.message);
+      process.exit(1);
     });
 };
 
@@ -43,7 +45,8 @@ const emitEvent = (req, event, users, data) => {
   io.to(usersSocket).emit(event, data);
 };
 
-// Local dev without Cloudinary credentials: files are saved to ./uploads and served by app.js.
+// Without Cloudinary credentials, files go to Vercel Blob when BLOB_READ_WRITE_TOKEN is set
+// (deployed), otherwise to ./uploads, which app.js serves (local dev).
 const cloudinaryEnabled = () =>
   Boolean(
     process.env.CLOUDINARY_CLOUD_NAME &&
@@ -65,6 +68,23 @@ const saveFilesLocally = async (files) => {
   );
 };
 
+const blobEnabled = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+
+const saveFilesToBlob = (files) =>
+  Promise.all(
+    files.map(async (file) => {
+      const ext = path.extname(file.originalname || "").replace(/[^.\w]/g, "");
+      const blob = await put(`uploads/${uuid()}${ext}`, file.buffer, {
+        access: "public",
+        contentType: file.mimetype,
+      });
+      // The blob URL doubles as the id that deleteFromCloudinary passes to del()
+      return { public_id: blob.url, url: blob.url };
+    })
+  );
+
+export const emailEnabled = () => Boolean(resend);
+
 // Sends through Resend when RESEND_KEY is set; otherwise only logs the email.
 const sendMail = async (payload) => {
   if (!resend) {
@@ -78,7 +98,8 @@ const sendMail = async (payload) => {
 };
 
 const uploadFilesToCloudinary = async (files = []) => {
-  if (!cloudinaryEnabled()) return saveFilesLocally(files);
+  if (!cloudinaryEnabled())
+    return blobEnabled() ? saveFilesToBlob(files) : saveFilesLocally(files);
 
   const uploadPromises = files.map((file) => {
     return new Promise((resolve, reject) => {
@@ -111,6 +132,11 @@ const uploadFilesToCloudinary = async (files = []) => {
 export const deleteFromCloudinary = async (publicIds) => {
   // Ensure publicIds is an array, even if a single string is passed
   const ids = Array.isArray(publicIds) ? publicIds : [publicIds];
+  if (!cloudinaryEnabled() && blobEnabled()) {
+    const urls = ids.filter(Boolean);
+    if (urls.length) await del(urls).catch((err) => console.error("Blob delete failed:", err));
+    return;
+  }
   if (!cloudinaryEnabled()) {
     await Promise.all(
       ids

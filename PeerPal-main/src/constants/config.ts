@@ -1,7 +1,5 @@
 //@ts-ignore
-// The dev server talks to the local backend; production builds keep the hosted one.
+// Dev talks to the local backend. Production calls its own /api, which vercel.json proxies to the backend.
 export const server =
   process.env.REACT_APP_SERVER ||
-  (process.env.NODE_ENV === "development"
-    ? "http://localhost:5000"
-    : "https://peerpal-backend.onrender.com");
+  (process.env.NODE_ENV === "development" ? "http://localhost:5000" : "");

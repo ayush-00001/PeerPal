@@ -8,6 +8,7 @@ import { User } from "../models/user.js";
 import {
   cookieOptions,
   deleteFromCloudinary,
+  emailEnabled,
   emitEvent,
   sendToken,
   sendVerificationEmail,
@@ -21,7 +22,13 @@ const newUser = TryCatch(async (req, res, next) => {
 
   const file = req.file;
 
-  if (!file) return next(new ErrorHandler("Please Upload Avatar"));
+  if (!file) return next(new ErrorHandler("Please Upload Avatar", 400));
+  if (!file.mimetype?.startsWith("image/"))
+    return next(new ErrorHandler("Avatar must be an image", 400));
+
+  // Check for duplicates before uploading, so a rejected signup leaves no orphaned file
+  const existingUser = await User.findOne({ email });
+  if (existingUser) return next(new ErrorHandler("User already exists", 400));
 
   const result = await uploadFilesToCloudinary([file]);
 
@@ -30,11 +37,12 @@ const newUser = TryCatch(async (req, res, next) => {
     url: result[0].url,
   };
 
-  const existingUser = await User.findOne({
-    email,
-  }); 
-
-  if (existingUser) return next(new ErrorHandler("User already exists", 400));
+  // No email service configured: skip the OTP step and log the new user straight in.
+  if (!emailEnabled()) {
+    const created = await User.create({ name, email, password, avatar, isVerified: true });
+    const user = await User.findById(created._id); // re-read so the password hash isn't returned
+    return sendToken(res, user, 201, "Account created! Welcome to PeerPal.");
+  }
 
   const otp= Math.floor(1000 + Math.random() * 9000);
   const user = await User.create({
@@ -60,8 +68,8 @@ const verifyOTP = TryCatch(async (req, res, next) => {
   if (user.isVerified) {
     return res.status(400).json({ message: "User already verified!" });
   }
-  console.log(user.otp, otp);
-  if (user.otp !== otp) {
+  // otp is stored as a string; the client may send it as a number
+  if (!otp || user.otp !== String(otp)) {
     return next(new ErrorHandler("Invalid OTP!", 400));
   }
 
@@ -77,14 +85,14 @@ const login = TryCatch(async (req, res, next) => {
 
   const user = await User.findOne({ email }).select("+password");
 
-  if (!user) return next(new ErrorHandler("Invalid Username or Password", 404));
+  if (!user) return next(new ErrorHandler("Invalid Email or Password", 401));
 
   const isMatch = await compare(password, user.password);
 
   if (!isMatch)
-    return next(new ErrorHandler("Invalid Username or Password", 404));
-  if(!user.isVerified){
-    return next(new ErrorHandler("Please verify your email to login", 404));
+    return next(new ErrorHandler("Invalid Email or Password", 401));
+  if (!user.isVerified) {
+    return next(new ErrorHandler("Please verify your email to login", 403));
   }
 
   sendToken(res, user, 200, `Welcome Back, ${user.name}`);

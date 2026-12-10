@@ -79,7 +79,8 @@ const SignUp: React.FC = () => {
     //@ts-ignore
     const resultAction = await dispatch(userSignup(formDataToSend))
     if (userSignup.fulfilled.match(resultAction)) {
-      navigate("/verify", { state: { email: formData.email } })
+      const verified = Boolean(resultAction.payload?.user?.isVerified)
+      navigate(verified ? "/" : "/verify", { state: { email: formData.email } })
     }
   }
 

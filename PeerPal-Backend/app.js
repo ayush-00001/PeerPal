@@ -1,7 +1,7 @@
 import express from "express";
 import { connectDB } from "./utils/features.js";
 import dotenv from "dotenv";
-import { errorMiddleware } from "./middlewares/error.js";
+import { errorMiddleware, notFound } from "./middlewares/error.js";
 import cookieParser from "cookie-parser";
 import { Server } from "socket.io";
 import { createServer } from "http";
@@ -32,22 +32,25 @@ import learnerRoute from "./routes/learner.js";
 import ProjectRoute from "./routes/project.js";
 import GoalRoute from "./routes/goals.js";
 import morgan from "morgan";
+import mongoose from "mongoose";
 
 dotenv.config({
   path: "./.env",
 });
 
-const mongoURI = process.env.MONGO_URI;
+// MONGODB_URI is the name Vercel's MongoDB Atlas integration uses
+const mongoURI = process.env.MONGO_URI || process.env.MONGODB_URI;
 const port = process.env.PORT || 3000;
-const envMode = process.env.NODE_ENV.trim() || "PRODUCTION";
+const envMode = (process.env.NODE_ENV || "PRODUCTION").trim().toUpperCase();
 const adminSecretKey = process.env.ADMIN_SECRET_KEY || "adsasdsdfsdfsdfd";
 const userSocketIDs = new Map();
 const onlineUsers = new Set();
-// Email is optional locally: without RESEND_KEY, emails (including OTPs) are logged to the console.
+// Email is optional: without RESEND_KEY, signups are verified immediately and other emails are only logged.
 export const resend = process.env.RESEND_KEY ? new Resend(process.env.RESEND_KEY) : null;
 
 
-connectDB(mongoURI);
+// Tests connect to their own in-memory database (see tests/setup.js)
+if (envMode !== "TEST") connectDB(mongoURI);
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -65,7 +68,7 @@ app.set("io", io);
 
 // Using Middlewares Here
 app.use(express.json());
-app.use(morgan("dev"));
+if (envMode !== "TEST") app.use(morgan("dev"));
 app.use(cookieParser());
 app.use(express.urlencoded({ extended: true }));
 app.use(cors(corsOptions));
@@ -82,7 +85,12 @@ app.use("/api/v1/project", ProjectRoute);
 app.use("/api/v1/goal", GoalRoute);
 
 app.get("/", (req, res) => {
-  res.send("Hello World");
+  res.send("PeerPal API is running");
+});
+
+// Lightweight health check used by tests and uptime monitors
+app.get("/api/v1/health", (req, res) => {
+  res.status(200).json({ success: true, status: "ok", db: mongoose.connection.readyState === 1 ? "connected" : "disconnected" });
 });
 
 io.use((socket, next) => {
@@ -122,10 +130,11 @@ io.on("connection", (socket) => {
     });
     io.to(membersSocket).emit(NEW_MESSAGE_ALERT, { chatId });
 
+    // Throwing inside a socket handler would crash the process (unhandled rejection), so log instead
     try {
       await Message.create(messageForDB);
     } catch (error) {
-      throw new Error(error);
+      console.error("Failed to save message:", error.message);
     }
   });
 
@@ -160,10 +169,15 @@ io.on("connection", (socket) => {
   });
 });
 
+app.use(notFound);
 app.use(errorMiddleware);
 
-server.listen(port, () => {
-  console.log(`Server is running on port ${port} in ${envMode} Mode`);
-});
+// On Vercel the app runs as a serverless function; in tests supertest drives the app directly.
+if (!process.env.VERCEL && envMode !== "TEST") {
+  server.listen(port, () => {
+    console.log(`Server is running on port ${port} in ${envMode} Mode`);
+  });
+}
 
 export { envMode, adminSecretKey, userSocketIDs };
+export default app;

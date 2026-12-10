@@ -54,5 +54,8 @@
     "@types/jest": "^29.5.14",
     "@types/react-chartjs-2": "^2.0.2",
     "@types/react-dom": "^19.0.2"
+  },
+  "engines": {
+    "node": "22.x"
   }
 }

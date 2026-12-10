@@ -56,8 +56,13 @@ const authSlice = createSlice({
       .addCase(userSignup.fulfilled, (state, action) => {
         state.user = action.payload.user
         state.isAuthenticated = true
-        state.isVerified = false
-        toast.success("Signup successfull! Please verify your email.")
+        // The backend verifies new accounts right away when it has no email service
+        state.isVerified = Boolean(action.payload.user?.isVerified)
+        toast.success(
+          state.isVerified
+            ? "Signup successful! Welcome to PeerPal."
+            : "Signup successfull! Please verify your email."
+        )
       })
       .addCase(userSignup.rejected, (state, action) => {
         toast.error(action.error.message)

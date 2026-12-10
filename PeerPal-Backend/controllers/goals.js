@@ -36,6 +36,7 @@ const createGoal = TryCatch(async (req, res, next) => {
     res.status(201).json({
         success: true,
         message: "Goal created successfully",
+        goal,
     });
 });
 const deleteGoal=TryCatch(async(req,res,next)=>{

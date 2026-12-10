@@ -11,7 +11,8 @@ import { ErrorHandler } from "../utils/utility.js";
 const newRideRequest = TryCatch(async (req, res, next) => {
     const { source, destination, prizePerPerson, seats, description, date, contactNumber } = req.body;
 
-    if (!source || !destination || !prizePerPerson || !seats || !description || !date) {
+    // prizePerPerson may legitimately be 0 (free ride), so check for null rather than falsiness
+    if (!source || !destination || prizePerPerson == null || !seats || !description || !date) {
         return next(new ErrorHandler("Please provide all the required details", 400));
     }
     const parsedDate = new Date(date);
@@ -34,11 +35,12 @@ const newRideRequest = TryCatch(async (req, res, next) => {
         rideData.contactNumber = contactNumber;
     }
 
-    const rideRequest = await Ride.create(rideData);
+    const ride = await Ride.create(rideData);
 
-    res.status(200).json({
+    res.status(201).json({
         success: true,
         message: "Ride Request Created Successfully",
+        ride,
     });
 });
 
@@ -97,7 +99,7 @@ const editRideRequest=TryCatch(async(req,res,next)=>{
         return next(new ErrorHandler("Ride Request not found",404));
   } 
   if(ride.creator.toString()!==req.user.toString()){
-        return next(new ErrorHandler("You are not authorized to update this ride",401));
+        return next(new ErrorHandler("You are not authorized to update this ride",403));
   }
     const {source,destination,prizePerPerson,seats,description,date,contactNumber}=req.body;
     if(source)
@@ -128,7 +130,7 @@ const deleteRideRequest=TryCatch(async(req,res,next)=>{
         return next(new ErrorHandler("Ride Request not found",404));
     }
     if(ride.creator.toString()!==req.user.toString()){
-        return next(new ErrorHandler("You are not authorized to delete this ride",401));
+        return next(new ErrorHandler("You are not authorized to delete this ride",403));
     }
     const members=ride.members;
     if(members.length>0){
@@ -240,7 +242,7 @@ const removeMemberFromRide=TryCatch(async(req,res,next)=>{
         return next(new ErrorHandler("Ride Request not found",404));
     }
     if(ride.creator.toString()!==req.user.toString()){
-        return next(new ErrorHandler("You are not authorized to remove member from this ride",401));
+        return next(new ErrorHandler("You are not authorized to remove member from this ride",403));
     }
     const user=await User.findById(userId);
     if(!user){
