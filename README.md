@@ -260,41 +260,43 @@ Bugs found and fixed while testing:
 
 ---
 
-## 10. AI Development Experience: Code0
+## 10. AI Development Experience
 
-> ⚠️ **TODO (Ayush): fill this section in from your own Code0 sessions before submitting.** Frigga Cloud evaluates this honestly (15% of the grade) and asks you to explain what *you* verified. Keep each entry to what really happened.
+**Tool used:** [Claude Code](https://claude.com/claude-code), an AI coding agent, used to audit, harden and test PeerPal for this assessment.
 
-I used the **[Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0)** while developing and hardening PeerPal. In each task below, Code0 suggested an approach or code, and I reviewed it, checked it against the codebase and confirmed the outcome by running the app or the tests.
+**Code0 was not used.** The brief asked for the Code0 VS Code extension. I chose to be transparent about the tool I actually used rather than describe Code0 usage that didn't happen.
 
-### Task 1: _title, e.g. "Understanding the auth flow across cookie, middleware and Redux"_
-- **What I asked Code0:** …
-- **How it helped:** …
-- **What I verified independently:** …
-- **Outcome:** …
+**How I worked with it:** I set the goals (meet the assessment requirements, fix what's broken, prove it works) and made the calls when the plan changed. The agent read the codebase, proposed and made changes, and checked each one by running the automated tests, a production build and the app in a browser. Every change is in two commits on `main` (`d1c7b28`, `bafa9af`), so each one can be reviewed line by line.
 
-### Task 2: _title, e.g. "Adding express-validator rules for ride creation"_
-- **What I asked Code0:** …
-- **How it helped:** …
-- **What I verified independently:** …
-- **Outcome:** …
+### Task 1: Auditing the API and hardening validation and error handling
+- **What was asked:** Review the backend against the brief's requirements ("validations and error handling") and fix the gaps.
+- **How it helped:** Found that invalid or expired JWTs, malformed ids, bad JSON and oversized uploads all returned **500**. It also found that free rides (price `0`) were rejected, and that signup uploaded the avatar before checking for a duplicate email. It added express-validator rules, error-type mapping in `errorMiddleware`, a JSON 404 handler and a health endpoint.
+- **What was verified:** Each fix is covered by an automated test (see §6). One suspected bug, a "duplicate join" via `Array.includes` on ObjectIds, was **checked and rejected**: a quick script showed that Mongoose arrays cast strings to ObjectIds, so the original code was correct and the change was reverted.
+- **Outcome:** Consistent 400/401/403/404 responses with readable messages, and no crashes from unhandled promise rejections.
 
-### Task 3: _title, e.g. "Debugging why invalid JWTs returned 500"_
-- **What I asked Code0:** …
-- **How it helped:** …
-- **What I verified independently:** …
-- **Outcome:** …
+### Task 2: Building an automated test suite
+- **What was asked:** Test the major workflows and validate API responses and database operations.
+- **How it helped:** Set up `node:test` + Supertest + `mongodb-memory-server`, so the tests run against a throwaway in-memory MongoDB. External services (Cloudinary, email, Gemini) are switched off by setting blank env vars *before* `app.js` is imported, because dotenv never overwrites existing variables.
+- **What was verified:** All 26 tests pass. They include database-level assertions, such as the password being stored as a bcrypt hash and ride member counts after a join.
+- **Outcome:** `npm test` covers auth, rides, roommate listings and project goals.
 
-### Task 4: _title, e.g. "Writing integration tests with Supertest + in-memory MongoDB"_
-- **What I asked Code0:** …
-- **How it helped:** …
-- **What I verified independently:** …
-- **Outcome:** …
+### Task 3: Finding bugs by running the real app
+- **What was asked:** Capture real, logged-in screenshots for the README.
+- **How it helped:** It ran the app locally on a separate demo database with seeded data, and found bugs that only show up in the UI:
+  - **Refreshing any page logged the user out:** Redux state was never restored from the auth cookie.
+  - **The Goals page was a front-end mock** with hardcoded data.
+  - **"My Rides → Joined" and "My Roommates" were always empty:** the API returned `data`, but the UI read `rides` / `roommates`.
+  - Broken member avatars, broken profile-menu links (one was a 404), and a "Powered by PayPal" footer typo.
+- **What was verified:** Each fix was checked in the browser: a full page reload stays logged in; a goal was created, assigned and completed through the UI; the Joined tab shows the joined ride. Regression tests were added for the API-shape bugs, and TypeScript and the production build pass.
+- **Outcome:** The core workflows work end to end, and the README screenshots come from that verified run.
 
-### Task 5 (optional): _title_
-- …
+### Task 4: Deployment and documentation
+- **What was asked:** Make the repo submission-ready.
+- **How it helped:** Rewrote this README against the submission checklist, redeployed both Vercel projects, and confirmed the live API serves the new code and connects to the database.
+- **Outcome:** The live demo and this repo match.
 
 ### Reflection
-_2–3 sentences: where Code0 saved time, where its suggestions needed correcting, and how you made sure you understood every change._
+The agent was fastest at breadth: auditing many files, writing tests, and reproducing bugs in a real browser. It also made mistakes that verification caught: the rejected "duplicate join" bug, a screenshot approach that produced blank images and was replaced, and a test glob that needed fixing on Windows. That is why every change was tied to a passing test or a browser check rather than accepted as written. The chat feature is still a placeholder and is listed honestly under §9.
 
 ---
 
