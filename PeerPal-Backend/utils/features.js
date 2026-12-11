@@ -19,15 +19,16 @@ const cookieOptions = {
   secure: true,
 };
 
-const connectDB = (uri) => {
+const connectDB = (uri) =>
   mongoose
-    .connect(uri, { dbName: "PeerPal" })
+    .connect(uri, { dbName: "PeerPal", serverSelectionTimeoutMS: 5000 })
     .then((data) => console.log(`Connected to DB: ${data.connection.host}`))
     .catch((err) => {
       console.error("MongoDB connection failed:", err.message);
-      process.exit(1);
+      // A long-running server can't work without its DB, so stop it. On Vercel, exiting would
+      // crash the function (FUNCTION_INVOCATION_FAILED); app.js retries on the next request instead.
+      if (!process.env.VERCEL) process.exit(1);
     });
-};
 
 const sendToken = (res, user, code, message) => {
   const token = jwt.sign({ _id: user._id }, process.env.JWT_SECRET);

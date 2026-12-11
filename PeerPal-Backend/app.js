@@ -1,5 +1,6 @@
 import express from "express";
 import { connectDB } from "./utils/features.js";
+import { ErrorHandler } from "./utils/utility.js";
 import dotenv from "dotenv";
 import { errorMiddleware, notFound } from "./middlewares/error.js";
 import cookieParser from "cookie-parser";
@@ -67,6 +68,15 @@ const io = new Server(server, {
 app.set("io", io);
 
 // Using Middlewares Here
+// Serverless cold starts can fail to reach the DB; retry once per request instead of crashing
+app.use(async (req, res, next) => {
+  if (envMode === "TEST" || mongoose.connection.readyState !== 0) return next();
+  await connectDB(mongoURI);
+  if (mongoose.connection.readyState !== 1)
+    return next(new ErrorHandler("Database temporarily unavailable, please try again", 503));
+  next();
+});
+
 app.use(express.json());
 if (envMode !== "TEST") app.use(morgan("dev"));
 app.use(cookieParser());
