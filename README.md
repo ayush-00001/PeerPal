@@ -170,6 +170,17 @@ npm start
 
 Optional: seed fake users with the scripts in `PeerPal-Backend/seeders/`.
 
+### Deploying (Vercel)
+
+The frontend and backend are two Vercel projects, deployed with the Vercel CLI from their own folders:
+
+```bash
+cd PeerPal-Backend && vercel deploy --prod   # API → peerpal-api.vercel.app
+cd PeerPal-main    && vercel deploy --prod   # SPA → peerpal-rho.vercel.app
+```
+
+The root `vercel.json` skips git-triggered builds. Both projects are linked to this repo, and a build from the repo root would deploy an empty backend.
+
 ### Running the tests
 
 ```bash

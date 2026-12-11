@@ -1,0 +1,3 @@
+{
+  "ignoreCommand": "echo 'Git builds are disabled: deploy with the Vercel CLI from PeerPal-Backend/ and PeerPal-main/' && exit 0"
+}
