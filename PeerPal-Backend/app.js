@@ -99,7 +99,9 @@ app.get("/", (req, res) => {
 });
 
 // Lightweight health check used by tests and uptime monitors
-app.get("/api/v1/health", (req, res) => {
+app.get("/api/v1/health", async (req, res) => {
+  // On a cold start the connection may still be opening; wait for it so the report is accurate
+  if (mongoose.connection.readyState === 2) await mongoose.connection.asPromise().catch(() => {});
   res.status(200).json({ success: true, status: "ok", db: mongoose.connection.readyState === 1 ? "connected" : "disconnected" });
 });
 
